@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Minnu TV">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Minnu TV</title>
+<style>
+:root{--bg:#fff7ec;--ink:#3d3550;--soft:#8a8299;--accent:#ff8a65}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:"Baloo 2","Nunito","Segoe UI Rounded","Arial Rounded MT Bold","Segoe UI",system-ui,sans-serif;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column}
+.hidden{display:none!important}
+
+/* ---------- home ---------- */
+header{display:flex;align-items:center;justify-content:space-between;padding:2.2vh 3vw 1vh;gap:2vw}
+.logo{font-size:clamp(26px,5.5vh,56px);font-weight:800;display:flex;align-items:center;gap:.35em;letter-spacing:.5px}
+.logo .tv{display:inline-block;animation:wiggle 5s ease-in-out infinite}
+.stars{display:flex;gap:.25em;font-size:clamp(22px,4.6vh,46px)}
+.star{display:inline-block;transition:all .6s}
+.star.off{filter:grayscale(1);opacity:.22;transform:scale(.75)}
+.lock{border:none;background:none;font-size:clamp(18px,3vh,26px);opacity:.3;padding:8px}
+.lock:hover{opacity:.7}
+.grid{flex:1;display:grid;grid-template-columns:repeat(var(--cols,3),1fr);grid-auto-rows:1fr;gap:3.2vh 3vw;padding:1.5vh 4vw 5vh;min-height:0}
+.tile{border:none;border-radius:34px;background:var(--c);box-shadow:0 10px 0 rgba(61,53,80,.13);display:flex;flex-direction:column;
+  overflow:hidden;transition:transform .15s,box-shadow .15s;animation:pop .55s backwards;min-height:0}
+.tile:hover{transform:translateY(-3px)}
+.tile:active{transform:translateY(7px) scale(.98);box-shadow:0 3px 0 rgba(61,53,80,.13)}
+.tile .art{flex:1;display:grid;place-items:center;font-size:clamp(46px,13vh,140px);min-height:0;position:relative}
+.tile .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile .art .e{animation:bob 3s ease-in-out infinite}
+.tile .name{background:rgba(255,255,255,.88);padding:.7vh 1em;font-size:clamp(17px,3.1vh,32px);font-weight:800;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- player ---------- */
+#player{background:#1d1b2e}
+#stage{position:absolute;inset:0;overflow:hidden}
+#stage iframe,#stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;display:block}
+#stage canvas{background:transparent}
+.shield{position:absolute;inset:0;z-index:3}
+.ctl{position:absolute;z-index:6;border:none;border-radius:50%;width:clamp(62px,11vh,98px);height:clamp(62px,11vh,98px);
+  font-size:clamp(30px,5.5vh,50px);background:#fff;box-shadow:0 6px 0 rgba(0,0,0,.25);display:grid;place-items:center}
+.ctl:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+#homeBtn{top:2.5vh;left:2.5vh}
+#pauseBtn{bottom:3.5vh;left:2.5vh}
+#miniStars{position:absolute;top:2.5vh;right:2.5vh;z-index:6;font-size:clamp(20px,4vh,38px);display:flex;gap:.2em;
+  background:rgba(255,255,255,.85);padding:.2em .5em;border-radius:99px}
+#pbar{position:absolute;left:0;right:0;bottom:0;height:12px;background:rgba(255,255,255,.2);z-index:6}
+#pbar i{display:block;height:100%;width:0;background:#ffd54f;border-radius:0 6px 6px 0;transition:width 1s linear}
+#pausedOverlay{position:absolute;inset:0;z-index:5;background:rgba(29,27,46,.55);display:grid;place-items:center;border:none}
+#pausedOverlay span{font-size:min(30vh,30vw);animation:breathe 2s ease-in-out infinite}
+#stage.paused *{animation-play-state:paused!important}
+.oops{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;
+  background:#ffe9d6;color:var(--ink);font-size:clamp(22px,4.5vh,44px);font-weight:800;text-align:center;padding:5vw}
+.oops .e{font-size:min(25vh,25vw)}
+
+/* slides */
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5vh;
+  background:var(--sbg,#fff3e0);color:var(--ink);animation:slideIn .7s ease-out;text-align:center;padding:4vh 4vw 8vh}
+.pair{display:flex;align-items:center;justify-content:center;gap:5vw}
+.big{font-size:min(30vh,24vw);line-height:1;font-weight:900;animation:popIn .7s backwards}
+.big small{font-size:.6em;opacity:.75;margin-left:.08em}
+.emo{font-size:min(28vh,24vw);line-height:1.1;display:inline-block;animation:popIn .7s .35s backwards,bob 2.4s 1s ease-in-out infinite}
+.word{font-size:min(9.5vh,8.5vw);font-weight:900;animation:rise .6s .6s backwards}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:1.5vh 2vw;max-width:92vw}
+.row span{font-size:min(12vh,10vw);line-height:1.1;display:inline-block;animation:popIn .5s backwards}
+.blob{width:min(28vh,28vw);height:min(28vh,28vw);border-radius:50%;background:var(--f);box-shadow:inset -18px -18px 0 rgba(0,0,0,.12);animation:popIn .7s backwards,breathe 3s 1s ease-in-out infinite}
+.shape svg{width:min(42vh,42vw);height:min(42vh,42vw);overflow:visible}
+.shape svg *{fill:var(--f);fill-opacity:0;stroke:var(--f);stroke-width:5;stroke-linejoin:round;stroke-linecap:round;
+  stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2s .3s ease-in-out forwards,fillIn .8s 2.3s forwards}
+
+/* ---------- done / sleep ---------- */
+#done{background:#e6f7e1;align-items:center;justify-content:center;text-align:center;gap:3vh;padding:4vh}
+#done .e{font-size:min(32vh,30vw);animation:jump 1.1s ease-in-out infinite}
+#done h1{font-size:clamp(30px,8vh,80px)}
+#done p{font-size:clamp(22px,5vh,52px);font-weight:800}
+.dots{display:flex;gap:1.2vw}
+.dots i{width:clamp(16px,3vh,28px);height:clamp(16px,3vh,28px);border-radius:50%;background:#b9dfb0;transition:background .4s}
+.dots i.on{background:#4caf50}
+.bigbtn{border:none;border-radius:99px;background:#fff;font-size:clamp(40px,9vh,90px);padding:.15em .8em;box-shadow:0 8px 0 rgba(0,0,0,.15);animation:popIn .5s}
+#sleep{background:linear-gradient(#232048,#3b3570);color:#fff;align-items:center;justify-content:center;text-align:center;gap:3vh;padding:4vh}
+#sleep .moon{font-size:min(30vh,30vw);animation:breathe 4s ease-in-out infinite}
+#sleep h1{font-size:clamp(28px,7vh,72px)}
+#sleep p{font-size:clamp(20px,4.5vh,46px);font-weight:800;opacity:.9}
+#sleep .toys{font-size:min(11vh,12vw);display:flex;gap:4vw}
+#sleep .toys span{display:inline-block;animation:bob 3s ease-in-out infinite}
+#sleep .toys span:nth-child(2){animation-delay:.4s}#sleep .toys span:nth-child(3){animation-delay:.8s}#sleep .toys span:nth-child(4){animation-delay:1.2s}
+#sleep .lock{position:absolute;top:2vh;right:2vw;color:#fff}
+.twinkle{position:absolute;color:#fff7b0;animation:twinkle 3s ease-in-out infinite;pointer-events:none}
+
+/* ---------- grown-up modals ---------- */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(40,34,60,.55);display:grid;place-items:center;padding:3vh 3vw}
+.card{background:#fff;border-radius:22px;padding:24px 28px;width:min(420px,94vw);max-height:92vh;overflow:auto;user-select:text;
+  font-family:"Segoe UI",system-ui,sans-serif;font-size:15px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.card.wide{width:min(760px,96vw)}
+.card h2{font-size:22px;margin-bottom:12px}
+.card h3{font-size:16px;margin:22px 0 8px;padding-top:14px;border-top:1px solid #eee}
+.card label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0}
+.card input,.card select{font:inherit;padding:7px 10px;border:1.5px solid #d9d4e3;border-radius:10px;min-width:0}
+.card input[type=number]{width:90px}
+.card input[type=checkbox]{width:20px;height:20px}
+.card .line{display:flex;gap:8px;flex-wrap:wrap}
+.card .line input{flex:1 1 200px}
+.card button{border:none;border-radius:10px;padding:8px 14px;background:#efeaf6;font-weight:600}
+.card button:hover{background:#e3dbef}
+.card button.primary{background:var(--accent);color:#fff}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hint{color:var(--soft);font-size:13px;margin-top:6px;line-height:1.45}
+.err{color:#d84315;margin-top:8px;min-height:1.2em}
+.ok{color:#2e7d32}
+.today{background:#fff3e0;border-radius:12px;padding:10px 14px;line-height:1.6}
+.show{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f3f0f7}
+.show .t{width:46px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:20px;overflow:hidden;flex:none}
+.show .t img{width:100%;height:100%;object-fit:cover}
+.show .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.show .k{font-size:12px;color:var(--soft)}
+.show button{padding:5px 10px}
+
+.grid.empty{display:flex;align-items:center;justify-content:center}
+.nothing{text-align:center;font-size:clamp(22px,4.5vh,42px);font-weight:800}
+.nothing .e{font-size:min(22vh,30vw);animation:bob 3s ease-in-out infinite}
+.nothing p{font-size:clamp(14px,2.4vh,20px);font-weight:600;color:var(--soft);margin-top:1vh}
+.taphint{position:absolute;left:50%;top:62%;z-index:4;font-size:min(16vh,18vw);pointer-events:none;animation:bob 1.2s ease-in-out infinite;transform:translateX(-50%)}
+
+/* ---------- phones ---------- */
+html,body{overscroll-behavior:none;touch-action:manipulation}
+.screen{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#player{padding:0}
+#homeBtn{top:max(2.5vh,env(safe-area-inset-top))}
+#miniStars{top:max(2.5vh,env(safe-area-inset-top))}
+@media (orientation:portrait){
+  .grid{grid-template-columns:repeat(2,1fr)!important;gap:2.2vh 4vw;padding:1vh 4vw 3vh}
+  header{flex-wrap:wrap;row-gap:1vh}
+  .stars{order:3;width:100%;justify-content:center}
+  .tile{border-radius:24px}
+  .tile .name{font-size:clamp(14px,2.1vh,22px);white-space:normal;line-height:1.2;padding:.6vh .7em;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:calc(2.4em + 1.2vh)}
+}
+@media (max-height:500px) and (orientation:landscape){
+  header{padding:1.5vh 3vw .5vh}
+  .grid{gap:2.5vh 2vw;padding:1vh 3vw 3vh}
+  .tile{border-radius:20px;box-shadow:0 6px 0 rgba(61,53,80,.13)}
+}
+@media (max-width:600px){
+  .card{padding:18px 16px}
+  .card label{flex-wrap:wrap}
+}
+
+/* ---------- lessons ---------- */
+.slide .page{max-width:92vw;max-height:66vh;border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.15);object-fit:contain;animation:popIn .6s backwards}
+.word.small{font-size:min(7vh,7vw)}
+.sub{font-size:min(5vh,5.5vw);font-weight:700;color:var(--soft);max-width:90vw;animation:rise .6s 1s backwards}
+.tile.needlearn{filter:saturate(.45) brightness(.97)}
+.tile.needlearn .art::after{content:'📚';position:absolute;left:10px;top:8px;font-size:clamp(22px,4.5vh,42px);filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+.tile.nudge{animation:shake .5s}
+.card textarea{width:100%;font:inherit;padding:8px 10px;border:1.5px solid #d9d4e3;border-radius:10px;margin-top:8px;resize:vertical}
+.rrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #f3f0f7}
+.rrow input[data-f=msg]{flex:1 1 170px}
+.rrow input[data-f=mins]{width:70px}
+.rrow .unit{font-size:12px;color:var(--soft)}
+
+/* ---------- routine prompt ---------- */
+#prompt{align-items:center;justify-content:center;text-align:center;gap:3vh;padding:4vh;background:#fff1d6;transition:background .6s}
+#prompt .pe{font-size:min(32vh,34vw);line-height:1.1;animation:jump 1.4s ease-in-out infinite}
+#prompt h1{font-size:clamp(30px,8vh,80px)}
+#prompt p{font-size:clamp(18px,4vh,40px);font-weight:800;opacity:.8}
+#prompt .lock{position:absolute;top:2vh;right:2vw}
+#prompt.night{background:linear-gradient(#232048,#3b3570)!important;color:#fff}
+#prompt.night .pe{animation:breathe 4s ease-in-out infinite}
+@keyframes shake{25%{transform:translateX(-10px)}50%{transform:translateX(10px)}75%{transform:translateX(-6px)}}
+
+/* ---------- remote-control highlight ---------- */
+:focus{outline:none}
+.tile:focus-visible{transform:scale(1.06);box-shadow:0 0 0 6px #fff,0 0 0 13px #f0262b,0 16px 24px rgba(0,0,0,.25);z-index:1}
+.ctl:focus-visible,.bigbtn:focus-visible{box-shadow:0 0 0 6px #fff,0 0 0 12px #f0262b}
+.lock:focus-visible{opacity:1;outline:4px solid #f0262b;border-radius:12px}
+#pausedOverlay:focus-visible span{filter:drop-shadow(0 0 12px #fff)}
+.card :focus-visible{outline:3px solid #f0262b;outline-offset:2px}
+
+/* ---------- opening intro ---------- */
+#splash{position:fixed;inset:0;z-index:100;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;
+  animation:spOut .5s 2s ease-in forwards}
+#splash .sp-icon{width:min(38vh,62vw);animation:spPop .6s cubic-bezier(.3,1.6,.5,1) backwards,spTv .7s 1s ease-in-out}
+#splash .sp-icon svg{width:100%;height:auto;display:block}
+#splash .sp-name{font-size:clamp(34px,7vh,72px);font-weight:900;color:var(--ink);animation:spName .6s .9s cubic-bezier(.3,1.5,.5,1) backwards}
+#splash .sp-name span{color:#f0262b}
+@keyframes spPop{from{transform:scale(0)}}
+@keyframes spTv{50%{transform:scale(1.12) rotate(-4deg)}}
+@keyframes spName{from{opacity:0;transform:translateY(40px) scale(.6)}}
+@keyframes spOut{to{opacity:0;visibility:hidden}}
+
+@keyframes pop{from{opacity:0;transform:scale(.6)}}
+@keyframes popIn{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(30px)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(6%)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6%)}}
+@keyframes wiggle{0%,90%,100%{transform:rotate(0)}93%{transform:rotate(-10deg)}97%{transform:rotate(10deg)}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes jump{0%,100%{transform:translateY(0) scale(1,1)}20%{transform:translateY(0) scale(1.1,.9)}50%{transform:translateY(-18%) scale(.95,1.05)}}
+@keyframes twinkle{0%,100%{opacity:.2;transform:scale(.7)}50%{opacity:1;transform:scale(1)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fillIn{to{fill-opacity:1}}
+</style>
+</head>
+<body>
+
+<!-- OPENING INTRO: a familiar red play button that turns into Minnu TV -->
+<div id="splash" aria-hidden="true">
+  <div class="sp-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <path d="M190 84l66 66 66-66" fill="none" stroke="#f0262b" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="56" y="146" width="400" height="284" rx="78" fill="#f0262b"/>
+  <path d="M212 222v132l112-66z" fill="#fff" stroke="#fff" stroke-width="18" stroke-linejoin="round"/>
+  <rect x="150" y="438" width="40" height="26" rx="10" fill="#f0262b"/><rect x="322" y="438" width="40" height="26" rx="10" fill="#f0262b"/>
+</svg></div>
+  <div class="sp-name"><span class="kidName">Minnu</span> TV</div>
+</div>
+
+<!-- HOME -->
+<section id="home" class="screen">
+  <header>
+    <div class="logo"><span class="tv">📺</span><span><span class="kidName">Minnu</span> TV</span></div>
+    <div id="stars" class="stars" title="Stars left today"></div>
+    <button class="lock" data-act="gate" aria-label="Grown-ups">🔒</button>
+  </header>
+  <main id="grid" class="grid"></main>
+</section>
+
+<!-- PLAYER -->
+<section id="player" class="screen hidden">
+  <div id="stage"></div>
+  <button id="pausedOverlay" class="hidden" data-act="pause" aria-label="Play"><span>▶️</span></button>
+  <button id="homeBtn" class="ctl" data-act="home" aria-label="Home">🏠</button>
+  <button id="pauseBtn" class="ctl" data-act="pause" aria-label="Pause">⏸️</button>
+  <div id="miniStars"></div>
+  <div id="pbar"><i></i></div>
+</section>
+
+<!-- DONE (movement break) -->
+<section id="done" class="screen hidden">
+  <div class="e" id="doneEmoji">🐸</div>
+  <h1>Yay! All done! 🎉</h1>
+  <p id="doneText">Jump like a frog!</p>
+  <div class="dots" id="doneDots"></div>
+  <button class="bigbtn hidden" id="doneHome" data-act="home" aria-label="Home">🏠</button>
+</section>
+
+<!-- SLEEP -->
+<section id="sleep" class="screen hidden">
+  <button class="lock" data-act="gate" aria-label="Grown-ups">🔒</button>
+  <div class="moon">🌙</div>
+  <h1 id="sleepTitle">TV is sleeping 😴</h1>
+  <p id="sleepText">Let's go play!</p>
+  <div class="toys"><span>🧸</span><span>🎨</span><span>📚</span><span>🌳</span></div>
+</section>
+
+<!-- ROUTINE PROMPT (eat / play / story / sleep / switch off) -->
+<section id="prompt" class="screen hidden">
+  <button class="lock" data-act="gate" aria-label="Grown-ups">🔒</button>
+  <div class="pe" id="pEmoji">🍽️</div>
+  <h1 id="pTitle">Lunch time!</h1>
+  <p id="pText"></p>
+  <button class="bigbtn hidden" id="pOk" data-act="pok" aria-label="OK">👍</button>
+</section>
+
+<!-- GROWN-UP GATE -->
+<div id="gate" class="modal hidden">
+  <div class="card">
+    <h2>Grown-ups only 🔐</h2>
+    <p>What is <b id="gq"></b> ?</p>
+    <div class="line" style="margin-top:10px"><input id="ga" type="number" inputmode="numeric" autocomplete="off"></div>
+    <p id="gerr" class="err"></p>
+    <div class="btnrow"><button class="primary" data-act="gateok">Open</button><button data-act="close">Cancel</button></div>
+  </div>
+</div>
+
+<!-- GROWN-UP SETTINGS -->
+<div id="settings" class="modal hidden">
+  <div class="card wide">
+    <h2>👩‍👧 Grown-ups corner</h2>
+    <div class="today" id="todayInfo"></div>
+    <div class="btnrow">
+      <button data-act="bonus">+10 minutes today</button>
+      <button data-act="reset">Reset today</button>
+      <button data-act="full">Full screen</button>
+    </div>
+
+    <h3>Rules</h3>
+    <label>Child's name <input id="sName" maxlength="16"></label>
+    <label>Watching minutes per day <input id="sMinutes" type="number" min="1" max="240"></label>
+    <label>Videos per day <input id="sMax" type="number" min="1" max="50"></label>
+    <label>Tiles on the home screen
+      <select id="sTiles"><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
+    <label>She wakes up at <input id="sWake" type="time"></label>
+    <label>Friendly talking voice <input id="sVoice" type="checkbox"></label>
+    <div class="btnrow"><button class="primary" data-act="save">Save rules</button><span id="saveMsg" class="ok"></span></div>
+
+    <h3>Her YouTube playlist</h3>
+    <div class="line"><input id="plUrl" placeholder="Paste the playlist link (…youtube.com/playlist?list=…)"></div>
+    <div class="btnrow"><button class="primary" data-act="setpl">Use this playlist</button><button data-act="syncpl">Refresh videos</button></div>
+    <p id="plMsg" class="hint"></p>
+    <p class="hint">Only videos in this playlist appear. Add or remove videos in the YouTube app and Minnu TV picks up the change
+      the next time it is opened. The playlist must be <b>Public</b> or <b>Unlisted</b> — Private playlists can't be read.
+      Videos play full-screen with YouTube's buttons covered, and stop when they end: no autoplay, no suggestions.</p>
+
+    <h3>📚 Lessons</h3>
+    <label>Show ready-made lessons (ABC, numbers, fruits, vegetables, body parts, vehicles, good habits…) <input id="sLearn" type="checkbox"></label>
+    <label>She must finish one lesson before videos unlock <input id="sLearnFirst" type="checkbox"></label>
+    <p class="hint" style="margin-top:10px"><b>Make a lesson from her school book.</b> Write one line per card: an emoji, the word,
+      and after a <b>|</b> what the voice should say. You can also add photos of the book pages: each photo becomes a card,
+      matched to the lines in order (photo 1 → line 1).</p>
+    <div class="line"><input id="lTitle" placeholder="Lesson name, e.g. Fruits (page 12)"><input id="lEmoji" placeholder="Tile emoji, e.g. 🍎" style="flex:0 1 150px"></div>
+    <textarea id="lLines" rows="5" placeholder="🍎 Apple | A for apple
+🥭 Mango | Mango is the king of fruits
+🍌 Banana | Bananas are yellow"></textarea>
+    <label>Photos of book pages (optional) <input id="lPhotos" type="file" accept="image/*" multiple></label>
+    <div class="btnrow"><button class="primary" data-act="addlesson">Save lesson</button><span id="lMsg" class="hint"></span></div>
+
+    <h3>⏰ Daily routine</h3>
+    <p class="hint" style="margin-bottom:6px">At these times Minnu TV stops whatever is playing and tells her, in a friendly voice, what to do next.
+      <b>Minutes</b> is how long the TV rests (0 = just a reminder she taps 👍 on). <b>Sleep</b> and <b>Switch off</b> keep the TV
+      resting until her wake-up time. It can't turn the TV or phone off by itself — it asks her to, and shows only a resting screen.</p>
+    <div id="routineList"></div>
+    <div class="btnrow"><button data-act="addroutine">+ Add a reminder</button></div>
+
+    <h3>On the home screen</h3>
+    <p class="hint" style="margin-bottom:6px">The home screen mixes lessons and videos, and picks a different set each day — her school-book lessons first. Untick one to hide it.</p>
+    <div id="showList"></div>
+
+    <div class="btnrow" style="margin-top:20px"><button class="primary" data-act="close">Done</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const LS = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem('minnutv.' + k)); return v ?? d; } catch { return d; } },
+  set(k, v) { localStorage.setItem('minnutv.' + k, JSON.stringify(v)); }
+};
+const DEFAULT_ROUTINE = [
+  { id: 'r1', t: '08:30', kind: 'eat', msg: 'Breakfast time!', mins: 30 },
+  { id: 'r2', t: '13:00', kind: 'eat', msg: 'Lunch time!', mins: 30 },
+  { id: 'r3', t: '17:00', kind: 'play', msg: "Let's go and play outside!", mins: 45 },
+  { id: 'r4', t: '20:00', kind: 'eat', msg: 'Dinner time!', mins: 30 },
+  { id: 'r5', t: '20:30', kind: 'story', msg: 'Story time! Bring a book to Mummy.', mins: 20 },
+  { id: 'r6', t: '21:00', kind: 'sleep', msg: 'Night night! Time to sleep.', mins: 0 },
+];
+const DEFAULTS = { name: 'Minnu', minutes: 20, maxVideos: 4, tiles: 6, wake: '07:00', voice: true, hidden: [], playlist: '',
+  learn: true, learnFirst: false, routine: DEFAULT_ROUTINE };
+let settings = { ...DEFAULTS, ...LS.get('settings', {}) };
+const STAR_COUNT = 5;
+
+/* ---------- daily usage ---------- */
+const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+let usage = LS.get('usage', null);
+function freshUsage() {
+  if (!usage || usage.day !== dayKey()) usage = { day: dayKey(), sec: 0, videos: 0, bonus: 0 };
+  usage.lessons ||= 0; usage.done ||= {};
+  return usage;
+}
+freshUsage();
+const saveUsage = () => LS.set('usage', usage);
+const limitSec = () => (settings.minutes + usage.bonus) * 60;
+const leftSec = () => Math.max(0, limitSec() - usage.sec);
+const toMin = t => { if (!t) return null; const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+function sleepReason() {
+  freshUsage();
+  if (leftSec() <= 0) return 'time';
+  if (usage.videos >= settings.maxVideos) return 'count';
+  return null;
+}
+
+/* ---------- sound & voice ---------- */
+let actx = null;
+const audio = () => (actx ||= new (window.AudioContext || window.webkitAudioContext)());
+function note(freq, dur = 1.4, vol = .06, when = 0) {
+  try {
+    const a = audio(), t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .04); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .05);
+  } catch {}
+}
+const chime = () => { note(784, 1, .08); note(1047, 1.4, .08, .18); };
+let voice = null;
+function pickVoice() {
+  if (!('speechSynthesis' in window)) return;
+  // Indian English first (Edge's online "Neerja"/"Prabhat", or Windows "Heera"/"Ravi"); never a non-English voice.
+  const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+  const india = vs.filter(v => /^en[-_]IN/i.test(v.lang) || /india/i.test(v.name));
+  voice = india.find(v => /neerja/i.test(v.name)) || india.find(v => /natural|online/i.test(v.name)) || india.find(v => /heera|female/i.test(v.name))
+    || india[0] || vs.find(v => /en[-_]GB/i.test(v.lang)) || vs[0] || null;
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text) {
+  if (!settings.voice || !('speechSynthesis' in window) || !text) return;
+  if (!voice) pickVoice();
+  if (!voice) return; // no English voice on this device: stay quiet rather than use a foreign accent
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = .88; u.pitch = 1.1; u.voice = voice; u.lang = voice.lang;
+  speechSynthesis.speak(u);
+}
+const hush = () => { if ('speechSynthesis' in window) speechSynthesis.cancel(); };
+
+/* ---------- built-in shows ---------- */
+const BUILTIN = [
+  { id: 'abc', type: 'slides', title: 'ABC Friends', thumb: '🔤', color: '#ffd8c2', intro: "Let's learn the A B Cs!" },
+  { id: 'count', type: 'slides', title: 'Count with Me', thumb: '🔢', color: '#c4e7fb', intro: "Let's count together!" },
+  { id: 'colors', type: 'slides', title: 'Rainbow Colors', thumb: '🌈', color: '#fde9b0', intro: "Let's find colors!" },
+  { id: 'animals', type: 'slides', title: 'Animal Sounds', thumb: '🐮', color: '#cdeec4', intro: "What do the animals say?" },
+  { id: 'shapes', type: 'slides', title: 'Shapes', thumb: '🔺', color: '#e6d6f6', intro: "Let's draw some shapes!" },
+  { id: 'fish', type: 'aquarium', title: 'Fishy Pond', thumb: '🐠', color: '#b8ebe7' },
+];
+// Ready-made pre-school (LKG-style) lessons. Each card: emoji, word, and what the voice says.
+const L = (id, title, thumb, color, intro, cards) => ({ id, type: 'lesson', title, thumb, color, intro,
+  items: cards.map(([e, w, s]) => ({ e, w, s })) });
+const LESSONS = [
+  L('l-fruits', 'Fruits', '🥭', '#ffe2b8', "Let's learn the names of fruits!", [
+    ['🍎', 'Apple', 'Apple! A for apple.'], ['🥭', 'Mango', 'Mango! Mango is the king of fruits.'], ['🍌', 'Banana', 'Banana! Bananas are yellow.'],
+    ['🍇', 'Grapes', 'Grapes!'], ['🍊', 'Orange', 'Orange!'], ['🍉', 'Watermelon', 'Watermelon! It is red inside.'],
+    ['🍍', 'Pineapple', 'Pineapple!'], ['🍓', 'Strawberry', 'Strawberry!'], ['🍐', 'Pear', 'Pear!'], ['🥥', 'Coconut', 'Coconut!']]),
+  L('l-veg', 'Vegetables', '🥕', '#d9f2cf', "Let's learn the names of vegetables!", [
+    ['🥕', 'Carrot', 'Carrot! Carrots are good for our eyes.'], ['🍅', 'Tomato', 'Tomato!'], ['🥔', 'Potato', 'Potato!'],
+    ['🧅', 'Onion', 'Onion!'], ['🍆', 'Brinjal', 'Brinjal!'], ['🥒', 'Cucumber', 'Cucumber!'], ['🫛', 'Peas', 'Peas!'],
+    ['🌽', 'Corn', 'Corn!'], ['🥦', 'Broccoli', 'Broccoli!'], ['🎃', 'Pumpkin', 'Pumpkin!']]),
+  L('l-body', 'My Body', '🧒', '#ffd9e2', "Let's learn the parts of our body!", [
+    ['👀', 'Eyes', 'Eyes! I see with my eyes.'], ['👂', 'Ears', 'Ears! I hear with my ears.'], ['👃', 'Nose', 'Nose! I smell with my nose.'],
+    ['👄', 'Mouth', 'Mouth! I eat with my mouth.'], ['🦷', 'Teeth', 'Teeth! I chew with my teeth.'], ['👅', 'Tongue', 'Tongue! I taste with my tongue.'],
+    ['✋', 'Hands', 'Hands! I clap with my hands.'], ['🦶', 'Feet', 'Feet! I walk with my feet.']]),
+  L('l-vehicles', 'Vehicles', '🚌', '#d6ecfb', "Let's learn about vehicles!", [
+    ['🚗', 'Car', 'Car! Beep beep!'], ['🚌', 'Bus', 'Bus! We go to school by bus.'], ['🛺', 'Auto rickshaw', 'Auto rickshaw!'],
+    ['🚲', 'Bicycle', 'Bicycle! Tring tring!'], ['🚂', 'Train', 'Train! Choo choo!'], ['✈️', 'Aeroplane', 'Aeroplane! It flies in the sky.'],
+    ['🚢', 'Ship', 'Ship! It sails on water.'], ['🚑', 'Ambulance', 'Ambulance! It takes people to the hospital.'], ['🚒', 'Fire engine', 'Fire engine!']]),
+  L('l-habits', 'Good Habits', '🪥', '#e8dcfa', "Let's learn good habits!", [
+    ['🪥', 'Brush your teeth', 'Brush your teeth every morning and night.'], ['🧼', 'Wash your hands', 'Wash your hands before you eat.'],
+    ['🛁', 'Take a bath', 'Take a bath every day.'], ['🙏', 'Say please and thank you', 'Always say please and thank you.'],
+    ['🧸', 'Put toys away', 'Put your toys away after playing.'], ['🥛', 'Drink milk', 'Drink your milk to grow strong.'],
+    ['🤝', 'Share with friends', 'Share your toys with your friends.'], ['😴', 'Sleep early', 'Sleep early and wake up fresh.']]),
+  L('l-opposites', 'Opposites', '⚖️', '#fff1c2', "Let's learn opposites!", [
+    ['🐘 🐭', 'Big — Small', 'An elephant is big. A mouse is small.'], ['☀️ 🌙', 'Day — Night', 'Day and night.'],
+    ['🔥 🧊', 'Hot — Cold', 'Fire is hot. Ice is cold.'], ['😀 😢', 'Happy — Sad', 'Happy and sad.'],
+    ['⬆️ ⬇️', 'Up — Down', 'Up and down.'], ['🐢 🐇', 'Slow — Fast', 'The tortoise is slow. The rabbit is fast.']]),
+];
+const PASTELS = ['#fff1e0', '#e8f6ff', '#fff9db', '#eaf8e6', '#f5ecff', '#ffeef3'];
+const INK = ['#e5533d', '#2f80d1', '#e09b00', '#3a9b3a', '#8a4fd1', '#d6457d'];
+
+const SHOWS = {
+  abc() {
+    const L = [['A','🍎','Apple'],['B','⚽','Ball'],['C','🐱','Cat'],['D','🐶','Dog'],['E','🐘','Elephant'],['F','🐟','Fish'],
+      ['G','🍇','Grapes'],['H','🎩','Hat'],['I','🍦','Ice cream'],['J','🧃','Juice'],['K','🪁','Kite'],['L','🦁','Lion'],['M','🐒','Monkey'],
+      ['N','🪺','Nest'],['O','🐙','Octopus'],['P','🐧','Penguin'],['Q','👑','Queen'],['R','🌈','Rainbow'],['S','☀️','Sun'],['T','🐯','Tiger'],
+      ['U','☂️','Umbrella'],['V','🎻','Violin'],['W','🐋','Whale'],['X','🎶','Xylophone'],['Y','🪀','Yo-yo'],['Z','🦓','Zebra']];
+    return L.map(([l, e, w], i) => ({
+      bg: PASTELS[i % 6], ms: 5200, say: `${l}... is for ${w}!`,
+      html: `<div class="pair"><div class="big" style="color:${INK[i % 6]}">${l}<small>${l.toLowerCase()}</small></div><div class="emo">${e}</div></div><div class="word">${l} is for ${w}</div>`
+    }));
+  },
+  count() {
+    const C = [[1,'🐘','elephant'],[2,'🦆','ducks'],[3,'🐢','turtles'],[4,'🐝','bees'],[5,'⭐','stars'],
+      [6,'🍓','strawberries'],[7,'🐞','ladybugs'],[8,'🎈','balloons'],[9,'🐟','fish'],[10,'🌸','flowers']];
+    return C.map(([n, e, w], i) => ({
+      bg: PASTELS[i % 6], ms: 3200 + n * 750,
+      say: Array.from({ length: n }, (_, k) => k + 1).join(', ') + `! ${n} ${w}!`,
+      html: `<div class="big" style="color:${INK[i % 6]}">${n}</div><div class="row">${Array.from({ length: n }, (_, k) => `<span style="animation-delay:${.6 + k * .7}s">${e}</span>`).join('')}</div>`
+    }));
+  },
+  colors() {
+    const C = [['Red','#e53935','#ffebee','🍎 🚒 🍓','apple, fire truck, strawberry'],['Orange','#fb8c00','#fff3e0','🍊 🥕 🦊','orange, carrot, fox'],
+      ['Yellow','#fdd835','#fffde7','🍌 🌻 🐥','banana, sunflower, chick'],['Green','#43a047','#e8f5e9','🐸 🥦 🍀','frog, broccoli, leaf'],
+      ['Blue','#1e88e5','#e3f2fd','🐳 💧 🫐','whale, water, blueberries'],['Purple','#8e24aa','#f3e5f5','🍇 🍆 🔮','grapes, eggplant, ball'],
+      ['Pink','#ec407a','#fce4ec','🌸 🐷 🦩','flower, pig, flamingo'],['Brown','#795548','#efebe9','🐻 🍫 🥔','bear, chocolate, potato']];
+    return C.map(([n, f, bg, e, w]) => ({
+      bg, ms: 6500, say: `${n}! ${w}.`,
+      html: `<div class="blob" style="--f:${f}"></div><div class="word" style="color:${f};text-shadow:0 3px 0 rgba(0,0,0,.08)">${n}</div><div class="row">${e.split(' ').map((x, k) => `<span style="animation-delay:${1.2 + k * .5}s">${x}</span>`).join('')}</div>`
+    }));
+  },
+  animals() {
+    const A = [['🐄','cow','Moo'],['🐶','dog','Woof woof'],['🐱','cat','Meow'],['🦆','duck','Quack quack'],['🐑','sheep','Baa'],
+      ['🐷','pig','Oink oink'],['🦁','lion','Roar'],['🐸','frog','Ribbit'],['🐴','horse','Neigh'],['🦉','owl','Hoo hoo'],
+      ['🐓','rooster','Cock-a-doodle-doo'],['🐝','bee','Buzz']];
+    return A.map(([e, a, s], i) => ({
+      bg: PASTELS[i % 6], ms: 5200, say: `The ${a} says... ${s}!`,
+      html: `<div class="emo" style="font-size:min(36vh,30vw)">${e}</div><div class="word" style="color:${INK[i % 6]}">${s}!</div>`
+    }));
+  },
+  shapes() {
+    const S = [['Circle','#ef5350','<circle cx="50" cy="50" r="42" pathLength="1"/>','⚽ 🍪 🌕'],
+      ['Square','#42a5f5','<rect x="10" y="10" width="80" height="80" rx="4" pathLength="1"/>','🎁 🧇 🖼️'],
+      ['Triangle','#66bb6a','<polygon points="50,8 94,90 6,90" pathLength="1"/>','🍕 ⛺ 🔺'],
+      ['Star','#ffca28','<polygon points="50,5 61,38 96,38 68,59 78,93 50,72 22,93 32,59 4,38 39,38" pathLength="1"/>','⭐ 🌟 ✨'],
+      ['Heart','#ec407a','<path d="M50 90C20 66 5 50 5 32 5 18 16 8 29 8c9 0 16 5 21 13 5-8 12-13 21-13 13 0 24 10 24 24 0 18-15 34-45 58z" pathLength="1"/>','❤️ 💖 💌'],
+      ['Rectangle','#ab47bc','<rect x="4" y="24" width="92" height="52" rx="4" pathLength="1"/>','🚪 📱 📘'],
+      ['Diamond','#26a69a','<polygon points="50,4 92,50 50,96 8,50" pathLength="1"/>','💎 🪁 🔷']];
+    return S.map(([n, f, svg, e], i) => ({
+      bg: PASTELS[i % 6], ms: 7000, say: `This is a ${n}!`, sayDelay: 2400,
+      html: `<div class="shape" style="--f:${f}"><svg viewBox="0 0 100 100">${svg}</svg></div><div class="word" style="color:${f};animation-delay:2.2s">${n}</div><div class="row">${e.split(' ').map((x, k) => `<span style="animation-delay:${3 + k * .45}s">${x}</span>`).join('')}</div>`
+    }));
+  }
+};
+
+/* ---------- lesson cards ---------- */
+function lessonSlides(item) {
+  return item.items.map((c, i) => {
+    const say = c.s || (c.w ? c.w + '!' : ''), ink = INK[i % 6];
+    const sub = c.s && c.s.replace(/[!.]/g, '').trim().toLowerCase() !== (c.w || '').toLowerCase() ? `<div class="sub">${esc(c.s)}</div>` : '';
+    return {
+      bg: PASTELS[i % 6], ms: (c.img ? 6500 : 4500) + say.length * 45, say,
+      html: c.img
+        ? `<img class="page" data-img="${esc(c.img)}" alt="">${c.w ? `<div class="word small" style="color:${ink}">${esc(c.w)}</div>` : ''}`
+        : `<div class="emo">${esc(c.e || '⭐')}</div>${c.w ? `<div class="word" style="color:${ink}">${esc(c.w)}</div>` : ''}${sub}`
+    };
+  });
+}
+
+// Photos of book pages live in IndexedDB on this device.
+const idb = (() => {
+  let dbp;
+  const open = () => dbp ||= new Promise((res, rej) => {
+    const r = indexedDB.open('minnutv', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('files');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  const run = (mode, fn) => open().then(db => new Promise((res, rej) => {
+    const t = db.transaction('files', mode), r = fn(t.objectStore('files'));
+    t.oncomplete = () => res(r.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+  }));
+  return { get: k => run('readonly', s => s.get(k)), put: (k, v) => run('readwrite', s => s.put(v, k)), del: k => run('readwrite', s => s.delete(k)) };
+})();
+const imgURLs = new Map();
+function hydrateImgs(root) {
+  root.querySelectorAll('img[data-img]').forEach(async img => {
+    const k = img.dataset.img;
+    if (!imgURLs.has(k)) { const b = await idb.get(k).catch(() => null); if (!b) return img.remove(); imgURLs.set(k, URL.createObjectURL(b)); }
+    img.src = imgURLs.get(k);
+  });
+}
+async function shrinkImage(file) {
+  const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', .85));
+}
+
+/* ---------- players ---------- */
+function playSlides(item, stage, api) {
+  const slides = [
+    { bg: item.color, ms: 3500, say: item.intro || `Let's learn ${item.title}!`, html: `<div class="emo">${esc(item.thumb)}</div><div class="word">${esc(item.title)}</div>` },
+    ...(SHOWS[item.id] ? SHOWS[item.id]() : lessonSlides(item)),
+    { bg: '#e6f7e1', ms: 3500, say: 'Great job! Bye bye!', html: `<div class="emo">👋</div><div class="word">Great job!</div>` }
+  ];
+  let i = -1, timer = 0, sayT = 0, rem = 0, start = 0, running = true;
+  const sched = () => { start = Date.now(); timer = setTimeout(next, rem); };
+  function next() {
+    i++;
+    if (i >= slides.length) return api.ended();
+    const s = slides[i], el = document.createElement('div');
+    el.className = 'slide'; el.style.setProperty('--sbg', s.bg); el.innerHTML = s.html;
+    stage.replaceChildren(el); hydrateImgs(el);
+    clearTimeout(sayT); sayT = setTimeout(() => say(s.say), s.sayDelay ?? 350);
+    rem = s.ms; sched();
+  }
+  next();
+  return {
+    pause() { running = false; clearTimeout(timer); clearTimeout(sayT); rem -= Date.now() - start; hush(); },
+    resume() { running = true; sched(); },
+    stop() { clearTimeout(timer); clearTimeout(sayT); hush(); },
+    progress() {
+      if (i < 0 || i >= slides.length) return 1;
+      const ms = slides[i].ms, done = ms - rem + (running ? Date.now() - start : 0);
+      return Math.min(1, (i + Math.min(1, done / ms)) / slides.length);
+    }
+  };
+}
+
+function playAquarium(item, stage, api) {
+  const DUR = 150000, c = document.createElement('canvas'), x = c.getContext('2d');
+  stage.append(c);
+  let W = 0, H = 0;
+  const fit = () => { const d = devicePixelRatio || 1; W = stage.clientWidth; H = stage.clientHeight; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); };
+  fit(); addEventListener('resize', fit);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const fish = ['🐠','🐟','🐡','🐠','🐟','🐬','🐙','🐢','🐠'].map(e => ({
+    e, x: rnd(0, W), y: rnd(.12, .72), s: rnd(.07, .13), v: rnd(.25, .7) * (Math.random() < .5 ? -1 : 1), ph: rnd(0, 6) }));
+  const crab = { x: rnd(.2, .8), v: .03 };
+  const weeds = Array.from({ length: 9 }, (_, k) => ({ x: (k + rnd(.1, .9)) / 9, h: rnd(.18, .38), ph: rnd(0, 6), c: ['#2e9d6a', '#3fb27f', '#228a5a'][k % 3] }));
+  const bubbles = [];
+  const bubble = (bx, by, r) => bubbles.push({ x: bx, y: by, r: r ?? rnd(3, 10), v: rnd(.4, 1.1), ph: rnd(0, 6) });
+  const tap = e => { const r = c.getBoundingClientRect(); for (let k = 0; k < 8; k++) bubble(e.clientX - r.left + rnd(-20, 20), e.clientY - r.top + rnd(-10, 10)); note([523, 587, 659, 784, 880][Math.floor(rnd(0, 5))], 1, .05); };
+  c.addEventListener('pointerdown', tap);
+  const scale = [262, 294, 330, 392, 440, 523, 587, 659];
+  const music = setInterval(() => { if (running && Math.random() < .8) note(scale[Math.floor(rnd(0, scale.length))], 2.2, .045); }, 1700);
+  let el = 0, last = performance.now(), raf = 0, running = true, t = 0, ended = false;
+  const emojiFont = s => `${s}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+  function frame(now) {
+    const dt = Math.min(50, now - last); last = now;
+    if (running) {
+      el += dt; t += dt / 1000;
+      for (const f of fish) { f.x += f.v * dt * .08 * (W / 900 + .4); if (f.x < -100) f.v = Math.abs(f.v); if (f.x > W + 100) f.v = -Math.abs(f.v); }
+      crab.x += crab.v * dt / 1000 * .3; if (crab.x < .05 || crab.x > .95) crab.v *= -1;
+      for (const b of bubbles) { b.y -= b.v * dt * .06; }
+      for (let k = bubbles.length - 1; k >= 0; k--) if (bubbles[k].y < -20) bubbles.splice(k, 1);
+      if (Math.random() < .03) bubble(rnd(0, W), H + 10);
+    }
+    // water
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#7fd3e8'); g.addColorStop(.6, '#3aa3c9'); g.addColorStop(1, '#2479a8');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    // light rays
+    x.save(); x.globalAlpha = .08; x.fillStyle = '#fff';
+    for (let k = 0; k < 5; k++) { const rx = ((k / 5) + Math.sin(t * .15 + k) * .04) * W; x.beginPath(); x.moveTo(rx, 0); x.lineTo(rx + W * .07, 0); x.lineTo(rx - W * .05 + W * .15, H); x.lineTo(rx - W * .12, H); x.fill(); }
+    x.restore();
+    // sand
+    x.fillStyle = '#f3d9a4'; x.beginPath(); x.moveTo(0, H);
+    for (let px = 0; px <= W; px += 20) x.lineTo(px, H * .9 + Math.sin(px / 90) * 8); x.lineTo(W, H); x.fill();
+    // seaweed
+    x.lineCap = 'round';
+    for (const w of weeds) {
+      const bx = w.x * W, by = H * .93, h = w.h * H, sw = Math.sin(t * .8 + w.ph) * 25;
+      x.strokeStyle = w.c; x.lineWidth = Math.max(8, W / 110);
+      x.beginPath(); x.moveTo(bx, by); x.bezierCurveTo(bx + sw, by - h * .35, bx - sw, by - h * .7, bx + sw * .8, by - h); x.stroke();
+    }
+    // fish
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    for (const f of fish) {
+      const s = f.s * Math.min(H, W * .8), fy = f.y * H + Math.sin(t * 1.2 + f.ph) * 12;
+      x.save(); x.translate(f.x, fy); if (f.v > 0) x.scale(-1, 1); x.font = emojiFont(s); x.fillText(f.e, 0, 0); x.restore();
+    }
+    x.font = emojiFont(Math.min(H, W) * .08); x.fillText('🦀', crab.x * W, H * .9);
+    x.fillText('🐚', W * .14, H * .94); x.fillText('🪸', W * .82, H * .9);
+    // bubbles
+    x.strokeStyle = 'rgba(255,255,255,.8)'; x.fillStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 2;
+    for (const b of bubbles) { x.beginPath(); x.arc(b.x + Math.sin(t * 2 + b.ph) * 6, b.y, b.r, 0, 7); x.fill(); x.stroke(); }
+    if (el >= DUR && !ended) { ended = true; return api.ended(); }
+    raf = requestAnimationFrame(frame);
+  }
+  raf = requestAnimationFrame(frame);
+  setTimeout(() => say('Welcome to the fishy pond! Tap the water to make bubbles.'), 500);
+  return {
+    pause() { running = false; }, resume() { running = true; },
+    stop() { cancelAnimationFrame(raf); clearInterval(music); removeEventListener('resize', fit); hush(); },
+    progress() { return el / DUR; }
+  };
+}
+
+let ytReady = null;
+function loadYT() {
+  if (window.YT && YT.Player) return Promise.resolve(true);
+  return ytReady ||= new Promise(res => {
+    window.onYouTubeIframeAPIReady = () => res(true);
+    const s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = () => { ytReady = null; res(false); };
+    document.head.append(s);
+    setTimeout(() => res(!!(window.YT && YT.Player)), 10000);
+  });
+}
+const ytOrigin = () => (location.origin && location.origin !== 'null' ? { origin: location.origin } : {});
+function playYouTube(item, stage, api) {
+  const holder = document.createElement('div'); holder.id = 'yt' + Date.now(); stage.append(holder);
+  const shield = document.createElement('div'); shield.className = 'shield'; shield.dataset.act = 'pause'; stage.append(shield);
+  const tapHint = document.createElement('div'); tapHint.className = 'taphint hidden'; tapHint.textContent = '👆'; stage.append(tapHint);
+  let p = null, stopped = false, started = false;
+  loadYT().then(ok => {
+    if (stopped) return;
+    if (!ok) return api.error('🌐', 'This video needs the internet.');
+    p = new YT.Player(holder.id, {
+      host: 'https://www.youtube-nocookie.com', videoId: item.vid, width: '100%', height: '100%',
+      playerVars: { autoplay: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, fs: 0, disablekb: 1, ...ytOrigin() },
+      events: {
+        onReady: e => e.target.playVideo(),
+        onStateChange: e => {
+          if (e.data === 1) { started = true; shield.style.pointerEvents = ''; tapHint.classList.add('hidden'); }
+          if (e.data === 0) api.ended();
+        },
+        onError: () => api.error('🙈', "Oops! This video can't play here.")
+      }
+    });
+    // Phones often block autoplay with sound: if it hasn't started, let her tap YouTube's own play button once.
+    setTimeout(() => { if (!stopped && !started) { shield.style.pointerEvents = 'none'; tapHint.classList.remove('hidden'); } }, 2500);
+  });
+  return {
+    pause() { try { p.pauseVideo(); } catch {} }, resume() { try { p.playVideo(); } catch {} },
+    stop() { stopped = true; try { p.destroy(); } catch {} },
+    progress() { try { const d = p.getDuration(); return d ? p.getCurrentTime() / d : 0; } catch { return 0; } }
+  };
+}
+const PLAYERS = { slides: playSlides, lesson: playSlides, aquarium: playAquarium, youtube: playYouTube };
+let myLessons = LS.get('lessons', []);
+const saveLessons = () => LS.set('lessons', myLessons);
+
+/* ---------- her YouTube playlist ---------- */
+const TILE_COLORS = ['#ffd8c2', '#c4e7fb', '#fde9b0', '#cdeec4', '#e6d6f6', '#ffd6e0', '#b8ebe7'];
+let plist = LS.get('playlist', { id: '', videos: [], synced: 0 });
+let plStatus = '';
+const shortTitle = t => (t || '').split(/\s[|｜•]\s|\s-\s|#/)[0].trim().slice(0, 40);
+function playlistItems() {
+  if (!settings.playlist || plist.id !== settings.playlist) return [];
+  return plist.videos.map((v, k) => ({ id: 'p-' + v.vid, type: 'youtube', vid: v.vid, title: shortTitle(v.title), thumb: '🎬', color: TILE_COLORS[k % TILE_COLORS.length] }));
+}
+function playlistId(s) {
+  s = (s || '').trim();
+  if (/^(PL|OL|UU|FL)[\w-]{10,}$/.test(s)) return s;
+  try { return new URL(s).searchParams.get('list'); } catch { return null; }
+}
+let syncing = null;
+function syncPlaylist() {
+  const id = settings.playlist;
+  if (!id) return Promise.resolve(false);
+  if (syncing) return syncing;
+  plStatus = 'Loading the playlist…'; refreshPlStatus();
+  syncing = (async () => {
+    if (!(await loadYT())) { plStatus = 'No internet — showing the videos saved last time.'; return false; }
+    const ids = await new Promise(res => {
+      const box = document.createElement('div'), d = document.createElement('div');
+      box.style.cssText = 'position:fixed;left:-10000px;top:0;width:320px;height:180px'; d.id = 'pl' + Date.now();
+      box.append(d); document.body.append(box);
+      let p, done = false;
+      const fin = v => { if (done) return; done = true; clearTimeout(to); try { p.destroy(); } catch {} box.remove(); res(v); };
+      const to = setTimeout(() => fin(null), 20000);
+      p = new YT.Player(d.id, {
+        host: 'https://www.youtube-nocookie.com', width: 320, height: 180,
+        playerVars: { listType: 'playlist', list: id, autoplay: 0, ...ytOrigin() },
+        events: {
+          onReady: () => { let n = 30; const look = () => { const l = p.getPlaylist?.(); if (l && l.length) fin(l); else if (n-- > 0) setTimeout(look, 400); else fin(null); }; look(); },
+          onError: () => fin(null)
+        }
+      });
+    });
+    if (!ids) { plStatus = "Couldn't read that playlist. Check the link, and set the playlist to Public or Unlisted (Private ones can't be read)."; return false; }
+    const known = new Map((plist.id === id ? plist.videos : []).map(v => [v.vid, v.title]));
+    plist = { id, videos: [...new Set(ids)].map(vid => ({ vid, title: known.get(vid) || '' })), synced: Date.now() };
+    LS.set('playlist', plist);
+    await Promise.all(plist.videos.filter(v => !v.title).map(async v => {
+      try {
+        const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + v.vid));
+        if (r.ok) v.title = (await r.json()).title || '';
+      } catch {}
+    }));
+    LS.set('playlist', plist);
+    plStatus = '';
+    return true;
+  })().finally(() => { syncing = null; refreshPlStatus(); if (screen === 'home') renderHome(); });
+  return syncing;
+}
+function refreshPlStatus() {
+  const el = $('#plMsg'); if (!el) return;
+  const n = playlistItems().length;
+  el.innerHTML = plStatus ? esc(plStatus)
+    : !settings.playlist ? 'No playlist yet.'
+    : `<span class="ok">✓ ${n} video${n === 1 ? '' : 's'} from the playlist</span>${plist.synced ? ` · updated ${new Date(plist.synced).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` : ''}`;
+  if (!$('#settings').classList.contains('hidden')) renderShowList();
+}
+
+/* ---------- screens ---------- */
+let screen = 'home', cur = null, curItem = null, paused = false, watched = 0, warned = false;
+const stage = $('#stage');
+function show(id) { screen = id; document.querySelectorAll('.screen').forEach(s => s.classList.toggle('hidden', s.id !== id)); }
+
+function seeded(str) { let h = 1779033703 ^ str.length; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 3432918353), h = h << 13 | h >>> 19;
+  return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
+function shuffle(arr, r) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const readyLessons = () => settings.learn ? [...LESSONS, ...BUILTIN] : [];
+const lessonPool = () => [...myLessons, ...readyLessons()].filter(i => !settings.hidden.includes(i.id));
+function todaysPicks() {
+  const r = seeded(dayKey()), visible = i => !settings.hidden.includes(i.id);
+  const vids = shuffle(playlistItems().filter(visible), r);
+  // Lessons (her school-book lessons first) take turns with playlist videos.
+  const learn = [...shuffle(myLessons.filter(visible), r), ...shuffle(readyLessons().filter(visible), r)], mix = [];
+  while (vids.length || learn.length) { if (learn.length) mix.push(learn.shift()); if (vids.length) mix.push(vids.shift()); }
+  return mix.slice(0, settings.tiles);
+}
+const allItems = () => [...playlistItems(), ...myLessons, ...LESSONS, ...BUILTIN];
+const mustLearn = () => settings.learnFirst && usage.lessons < 1 && lessonPool().length > 0;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function thumbHTML(item) {
+  if (item.type === 'youtube') return `<span class="e">${item.thumb || '🎬'}</span><img src="https://i.ytimg.com/vi/${esc(item.vid)}/mqdefault.jpg" alt="" onerror="this.remove()">`;
+  const photo = item.type === 'lesson' && item.items.find(c => c.img);
+  return `<span class="e">${esc(item.thumb || '📘')}</span>${photo ? `<img data-img="${esc(photo.img)}" alt="">` : ''}`;
+}
+function renderHome() {
+  document.querySelectorAll('.kidName').forEach(e => e.textContent = settings.name);
+  document.title = settings.name + ' TV';
+  const picks = todaysPicks(), grid = $('#grid');
+  grid.style.setProperty('--cols', settings.tiles <= 4 ? 2 : settings.tiles >= 8 ? 4 : 3);
+  grid.classList.toggle('empty', !picks.length);
+  if (!picks.length) {
+    grid.innerHTML = `<div class="nothing"><div class="e">📺</div><div>${syncing ? 'Getting your videos…' : 'Nothing here yet!'}</div>
+      <p>${syncing ? '' : 'Grown-ups: tap 🔒 to add a playlist or lessons.'}</p></div>`;
+    return renderStars();
+  }
+  const lockVids = mustLearn();
+  grid.innerHTML = picks.map((it, k) => `<button class="tile${lockVids && it.type === 'youtube' ? ' needlearn' : ''}" data-play="${esc(it.id)}" style="--c:${esc(it.color || '#ffe0b2')};animation-delay:${k * .07}s">
+      <div class="art">${thumbHTML(it)}</div><div class="name">${esc(it.title)}</div></button>`).join('');
+  hydrateImgs(grid);
+  if (!grid.contains(document.activeElement)) grid.querySelector('.tile')?.focus({ preventScroll: true });
+  renderStars();
+}
+function renderStars() {
+  const lit = Math.ceil(STAR_COUNT * leftSec() / limitSec());
+  const html = Array.from({ length: STAR_COUNT }, (_, k) => `<span class="star${k < lit ? '' : ' off'}">⭐</span>`).join('');
+  $('#stars').innerHTML = html; $('#miniStars').innerHTML = html;
+}
+function goHome() {
+  const pr = activePrompt();
+  if (pr) return showPrompt(pr);
+  const r = sleepReason();
+  if (r) return showSleep(r);
+  show('home'); renderHome();
+}
+
+function play(id) {
+  const item = allItems().find(i => i.id === id);
+  if (!item) return;
+  const pr = activePrompt(); if (pr) return showPrompt(pr);
+  const r = sleepReason(); if (r) return showSleep(r);
+  if (item.type === 'youtube' && mustLearn()) {
+    const tile = document.querySelector(`[data-play="${CSS.escape(id)}"]`);
+    tile?.classList.remove('nudge'); void tile?.offsetWidth; tile?.classList.add('nudge');
+    say(`Let's learn something first, ${settings.name}! Pick a lesson.`);
+    return document.querySelector('.tile:not(.needlearn)')?.focus();
+  }
+  curItem = item;
+  audio().resume?.();
+  show('player'); stage.innerHTML = ''; stage.classList.remove('paused');
+  paused = false; watched = 0; warned = leftSec() <= 60;
+  $('#pausedOverlay').classList.add('hidden'); $('#pauseBtn').classList.remove('hidden'); $('#pauseBtn').textContent = '⏸️';
+  $('#pbar i').style.width = '0';
+  renderStars();
+  const api = {
+    ended: () => finish(true),
+    error: (emoji, msg) => {
+      if (cur) { cur.stop(); cur = null; }
+      stage.innerHTML = `<div class="oops"><div class="e">${emoji}</div><div>${esc(msg)}</div><div>Let's pick another one!</div></div>`;
+      $('#pauseBtn').classList.add('hidden'); say(msg + " Let's pick another one!");
+    }
+  };
+  cur = PLAYERS[item.type](item, stage, api);
+  $('#pauseBtn').focus({ preventScroll: true });
+}
+function stopPlayer() { if (cur) { cur.stop(); cur = null; } stage.innerHTML = ''; hush(); }
+function finish(natural) {
+  const had = !!cur;
+  stopPlayer();
+  if (had && curItem?.type === 'youtube' && watched >= 15) usage.videos++;
+  if (had && curItem?.type !== 'youtube' && natural) usage.lessons++;
+  saveUsage();
+  natural ? showDone() : goHome();
+}
+function togglePause() {
+  if (!cur) return;
+  paused = !paused;
+  paused ? cur.pause() : cur.resume();
+  stage.classList.toggle('paused', paused);
+  $('#pauseBtn').textContent = paused ? '▶️' : '⏸️';
+  $('#pausedOverlay').classList.toggle('hidden', !paused);
+}
+
+const BREAKS = [['🐸','Jump like a frog!'],['🦒','Stretch up tall like a giraffe!'],['🐦','Flap your wings like a bird!'],
+  ['🦁','Roar like a big lion!'],['🐢','Walk slowly like a turtle!'],['🦋','Flutter like a butterfly!'],
+  ['🌳','Sway like a tree in the wind!'],['🐻','Give yourself a big bear hug!'],['👏','Clap your hands five times!'],['🐰','Hop like a bunny!']];
+let doneTimer = 0;
+function showDone() {
+  show('done');
+  const [e, t] = BREAKS[Math.floor(Math.random() * BREAKS.length)];
+  $('#doneEmoji').textContent = e; $('#doneText').textContent = t;
+  const N = 8, dots = $('#doneDots'); dots.innerHTML = '<i></i>'.repeat(N); dots.classList.remove('hidden');
+  $('#doneHome').classList.add('hidden');
+  say(`Yay! All done! Now... ${t}`);
+  let k = 0; clearInterval(doneTimer);
+  doneTimer = setInterval(() => {
+    dots.children[k++]?.classList.add('on');
+    if (k >= N) { clearInterval(doneTimer); dots.classList.add('hidden'); $('#doneHome').classList.remove('hidden'); $('#doneHome').focus(); chime(); }
+  }, 1000);
+}
+
+function showSleep(reason) {
+  if (screen === 'sleep' && $('#sleep').dataset.reason === reason) return;
+  show('sleep'); $('#sleep').dataset.reason = reason;
+  const night = reason === 'night';
+  $('#sleep .moon').textContent = night ? '🌙' : '😴';
+  $('#sleepTitle').textContent = night ? "It's night-night time 🌙" : `${settings.name} TV is sleeping`;
+  $('#sleepText').textContent = night ? 'TV is sleeping. See you in the morning!' : 'All done for today! Time to play!';
+  say(night ? 'Night night! The TV is sleeping now. See you in the morning!' : `TV is going to sleep now. Let's go play, ${settings.name}!`);
+  if (!$('#sleep .twinkle')) for (let k = 0; k < 14; k++) {
+    const s = document.createElement('span'); s.className = 'twinkle'; s.textContent = '✦';
+    s.style.cssText = `left:${Math.random() * 96}%;top:${Math.random() * 90}%;font-size:${12 + Math.random() * 22}px;animation-delay:${Math.random() * 3}s`;
+    $('#sleep').append(s);
+  }
+}
+
+/* ---------- daily routine prompts ---------- */
+const KINDS = {
+  eat: { e: '🍽️', label: 'Eat food', bg: '#fff1d6' }, play: { e: '🧸', label: 'Play time', bg: '#e3f6dd' },
+  story: { e: '📖', label: 'Story time', bg: '#ede3fb' }, bath: { e: '🛁', label: 'Bath time', bg: '#dff1fb' },
+  water: { e: '💧', label: 'Drink water', bg: '#dff1fb' }, sleep: { e: '😴', label: 'Sleep', night: true },
+  off: { e: '📴', label: 'Switch off the TV / phone', night: true }, other: { e: '⏰', label: 'Reminder', bg: '#fff1d6' }
+};
+const nowMin = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
+const fmtTime = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0'); return `${(h % 12) || 12}:${mm} ${h < 12 ? 'AM' : 'PM'}`; };
+function activePrompt() {
+  freshUsage();
+  const now = nowMin(), wake = toMin(settings.wake) ?? 420;
+  for (const r of settings.routine || []) {
+    const start = toMin(r.t);
+    if (start === null || usage.done[r.id]) continue;
+    if (KINDS[r.kind]?.night) {
+      if (start < wake ? (now >= start && now < wake) : (now >= start || now < wake)) return { r, until: 'morning' };
+      continue;
+    }
+    const mins = +r.mins || 0, end = start + (mins > 0 ? mins : 10);
+    if (now >= start && now < end) return { r, until: mins > 0 ? end : null };
+  }
+  return null;
+}
+let pOkTimer = 0;
+function showPrompt(p) {
+  if (screen === 'prompt' && $('#prompt').dataset.id === p.r.id) return;
+  if (screen === 'player') { stopPlayer(); saveUsage(); }
+  clearInterval(doneTimer); clearTimeout(pOkTimer);
+  const k = KINDS[p.r.kind] || KINDS.other, el = $('#prompt');
+  show('prompt'); el.dataset.id = p.r.id;
+  el.classList.toggle('night', !!k.night); el.style.background = k.night ? '' : k.bg;
+  const msg = p.r.msg || k.label;
+  $('#pEmoji').textContent = k.e; $('#pTitle').textContent = msg;
+  $('#pText').textContent = p.r.kind === 'off' ? 'Please switch off the TV now. Bye bye! 👋'
+    : p.until === 'morning' ? 'Minnu TV is sleeping too. See you in the morning! 🌙'
+    : p.until ? `Minnu TV is resting till ${fmtTime(p.until)}` : '';
+  $('#pOk').classList.add('hidden');
+  if (!p.until) pOkTimer = setTimeout(() => { $('#pOk').classList.remove('hidden'); $('#pOk').focus(); }, 8000);
+  chime();
+  setTimeout(() => say(`${settings.name}! ${msg} ${p.r.kind === 'off' ? 'Please switch off the TV now. Bye bye!' : ''}`), 800);
+}
+
+/* ---------- clock ---------- */
+setInterval(() => {
+  const day = usage.day; freshUsage(); if (usage.day !== day) saveUsage();
+  if (screen === 'player' && cur && !paused && !document.hidden) {
+    usage.sec++; watched++;
+    if (usage.sec % 5 === 0) saveUsage();
+    const left = leftSec();
+    if (left <= 60 && !warned) { warned = true; chime(); setTimeout(() => say('One more minute!'), 900); }
+    if (left <= 0) { stopPlayer(); saveUsage(); showSleep('time'); return; }
+    renderStars();
+    $('#pbar i').style.width = (Math.min(1, cur.progress()) * 100) + '%';
+  }
+  if (screen === 'prompt') {
+    const pr = activePrompt();
+    if (!pr) goHome(); else if (pr.r.id !== $('#prompt').dataset.id) showPrompt(pr);
+  }
+  else if (['home', 'player', 'done', 'sleep'].includes(screen)) { const pr = activePrompt(); if (pr) return showPrompt(pr); }
+  if (screen === 'sleep' && !sleepReason()) goHome();
+  if (screen === 'home' && usage.sec === 0 && $('#stars .off')) renderStars();
+}, 1000);
+addEventListener('beforeunload', saveUsage);
+
+/* ---------- grown-ups ---------- */
+let gateAns = 0;
+function openGate() {
+  const a = 11 + Math.floor(Math.random() * 30), b = 11 + Math.floor(Math.random() * 30);
+  gateAns = a + b; $('#gq').textContent = `${a} + ${b}`; $('#ga').value = ''; $('#gerr').textContent = '';
+  $('#gate').classList.remove('hidden'); setTimeout(() => $('#ga').focus(), 50);
+}
+function openSettings() {
+  $('#gate').classList.add('hidden'); $('#settings').classList.remove('hidden');
+  $('#sName').value = settings.name; $('#sMinutes').value = settings.minutes; $('#sMax').value = settings.maxVideos;
+  $('#sTiles').value = settings.tiles; $('#sWake').value = settings.wake; $('#sVoice').checked = settings.voice;
+  $('#saveMsg').textContent = ''; $('#sLearn').checked = settings.learn; $('#sLearnFirst').checked = settings.learnFirst; $('#lMsg').textContent = '';
+  renderRoutine();
+  $('#plUrl').value = settings.playlist ? 'https://www.youtube.com/playlist?list=' + settings.playlist : '';
+  renderSettings();
+}
+function renderSettings() {
+  freshUsage();
+  const m = Math.floor(usage.sec / 60), s = usage.sec % 60, left = leftSec();
+  $('#todayInfo').innerHTML = `<b>Today:</b> watched ${m} min ${s} s of ${settings.minutes + usage.bonus} min
+    (${Math.floor(left / 60)} min left) · ${usage.videos} of ${settings.maxVideos} videos${usage.bonus ? ` · includes +${usage.bonus} min extra` : ''}
+    ${activePrompt() ? `<br><b>Now:</b> ${esc(activePrompt().r.msg || KINDS[activePrompt().r.kind]?.label)} <button data-act="endprompt">Let her watch now</button>` : ''}
+    <br><b>Lessons finished today:</b> ${usage.lessons}
+    <br><b>Voice:</b> ${voice ? esc(voice.name) : 'no English voice found on this device — on a computer, use Microsoft Edge; on a phone, add an English (India) voice in the phone\'s text-to-speech settings'}`;
+  refreshPlStatus();
+}
+function renderShowList() {
+  const vids = playlistItems(), row = it => `<div class="show">
+      <div class="t" style="background:${esc(it.color || '#eee')}">${it.type === 'youtube' ? `<img src="https://i.ytimg.com/vi/${esc(it.vid)}/default.jpg" alt="" onerror="this.replaceWith('🎬')">` : esc(it.thumb)}</div>
+      <div class="n">${esc(it.title || 'Video')}</div>
+      <label style="margin:0;gap:6px">show <input type="checkbox" data-toggle="${esc(it.id)}" ${settings.hidden.includes(it.id) ? '' : 'checked'}></label>
+      ${myLessons.includes(it) ? `<button data-ldel="${esc(it.id)}">Delete</button>` : ''}
+    </div>`;
+  const head = t => `<p class="hint" style="margin-top:12px"><b>${t}</b></p>`;
+  $('#showList').innerHTML = head('Her school-book lessons') + (myLessons.length ? myLessons.map(row).join('') : '<p class="hint">None yet — make one above.</p>')
+    + head('Playlist videos') + (vids.length ? vids.map(row).join('') : '<p class="hint">No playlist videos yet.</p>')
+    + (settings.learn ? head('Ready-made lessons') + [...LESSONS, ...BUILTIN].map(row).join('') : '');
+}
+function renderRoutine() {
+  const opts = sel => Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${v.e} ${v.label}</option>`).join('');
+  const rows = [...settings.routine].sort((a, b) => (toMin(a.t) ?? 0) - (toMin(b.t) ?? 0));
+  $('#routineList').innerHTML = rows.map(r => `<div class="rrow">
+      <input type="time" data-r="${esc(r.id)}" data-f="t" value="${esc(r.t)}">
+      <select data-r="${esc(r.id)}" data-f="kind">${opts(r.kind)}</select>
+      <input data-r="${esc(r.id)}" data-f="msg" value="${esc(r.msg)}" placeholder="What the voice says">
+      ${KINDS[r.kind]?.night ? '<span class="unit">until wake-up</span>' : `<input type="number" min="0" max="240" data-r="${esc(r.id)}" data-f="mins" value="${esc(r.mins)}"><span class="unit">min</span>`}
+      <button data-rdel="${esc(r.id)}" aria-label="Remove">✕</button>
+    </div>`).join('') || '<p class="hint">No reminders.</p>';
+}
+const saveSettings = () => LS.set('settings', settings);
+const clamp = (v, a, b, d) => { v = parseInt(v, 10); return isNaN(v) ? d : Math.min(b, Math.max(a, v)); };
+
+const actions = {
+  gate: openGate,
+  gateok() {
+    if (parseInt($('#ga').value, 10) === gateAns) openSettings();
+    else { $('#gerr').textContent = 'Not quite — try again.'; $('#ga').select(); }
+  },
+  close() { $('#gate').classList.add('hidden'); $('#settings').classList.add('hidden'); goHome(); },
+  home() { clearInterval(doneTimer); if (screen === 'player') finish(false); else goHome(); },
+  pause: togglePause,
+  bonus() { freshUsage(); usage.bonus += 10; saveUsage(); renderSettings(); },
+  reset() { usage = { day: dayKey(), sec: 0, videos: 0, bonus: 0 }; saveUsage(); renderSettings(); },
+  full() {
+    const d = document, el = d.documentElement;
+    if (d.fullscreenElement) d.exitFullscreen().catch(() => {});
+    else (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => {});
+  },
+  save() {
+    settings.name = $('#sName').value.trim().slice(0, 16) || 'Minnu';
+    settings.minutes = clamp($('#sMinutes').value, 1, 240, 20);
+    settings.maxVideos = clamp($('#sMax').value, 1, 50, 4);
+    settings.tiles = clamp($('#sTiles').value, 4, 8, 6);
+    settings.wake = $('#sWake').value || '07:00';
+    settings.voice = $('#sVoice').checked;
+    saveSettings(); renderSettings(); $('#saveMsg').textContent = 'Saved ✓';
+  },
+  setpl() {
+    const id = playlistId($('#plUrl').value);
+    if (!id) { plStatus = "That doesn't look like a playlist link. It should contain “list=”."; return refreshPlStatus(); }
+    settings.playlist = id; saveSettings(); syncPlaylist();
+  },
+  syncpl() { syncPlaylist(); },
+  pok() { const id = $('#prompt').dataset.id; if (id) { usage.done[id] = true; saveUsage(); } goHome(); },
+  endprompt() { const pr = activePrompt(); if (pr) { usage.done[pr.r.id] = true; saveUsage(); } renderSettings(); },
+  addroutine() {
+    settings.routine = [...settings.routine, { id: 'r' + Date.now().toString(36), t: '18:00', kind: 'water', msg: 'Drink some water!', mins: 0 }];
+    saveSettings(); renderRoutine();
+  },
+  async addlesson() {
+    const title = $('#lTitle').value.trim(), lines = $('#lLines').value.split('\n').map(x => x.trim()).filter(Boolean);
+    const photos = [...$('#lPhotos').files], msg = $('#lMsg');
+    if (!title) return msg.textContent = 'Give the lesson a name.';
+    if (!lines.length && !photos.length) return msg.textContent = 'Add at least one line or one photo.';
+    const id = 'm' + Date.now().toString(36), cards = [];
+    const EMO = /^((?:[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}][️‍\u{1F3FB}-\u{1F3FF}\p{Extended_Pictographic}]*\s*)+)(.*)$/u;
+    for (const line of lines) {
+      const [main, spoken] = line.split('|').map(x => x.trim());
+      const m = main.match(EMO);
+      cards.push({ e: m ? m[1].trim() : '', w: m ? m[2].trim() : main, s: spoken || '' });
+    }
+    msg.textContent = photos.length ? 'Saving photos…' : '';
+    try {
+      for (let i = 0; i < photos.length; i++) {
+        const key = `${id}-${i}`;
+        await idb.put(key, await shrinkImage(photos[i]));
+        (cards[i] ||= { e: '', w: '', s: '' }).img = key;
+      }
+    } catch { return msg.textContent = "Couldn't save the photos on this device."; }
+    const firstEmoji = $('#lEmoji').value.trim() || cards.find(c => c.e)?.e.split(/\s/)[0] || '📘';
+    myLessons.unshift({ id, type: 'lesson', mine: true, title, thumb: firstEmoji, color: TILE_COLORS[myLessons.length % TILE_COLORS.length],
+      intro: `Let's learn ${title}!`, items: cards });
+    saveLessons();
+    $('#lTitle').value = ''; $('#lEmoji').value = ''; $('#lLines').value = ''; $('#lPhotos').value = '';
+    msg.innerHTML = `<span class="ok">Saved ✓ — “${esc(title)}” is on her home screen.</span>`;
+    renderShowList();
+  }
+};
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act],[data-play],[data-rdel],[data-ldel]');
+  if (!t) return;
+  if (t.dataset.play) return play(t.dataset.play);
+  if (t.dataset.rdel) { settings.routine = settings.routine.filter(r => r.id !== t.dataset.rdel); saveSettings(); return renderRoutine(); }
+  if (t.dataset.ldel) {
+    const l = myLessons.find(x => x.id === t.dataset.ldel);
+    if (!l || !confirm(`Delete the lesson “${l.title}”?`)) return;
+    myLessons = myLessons.filter(x => x !== l); saveLessons();
+    l.items.forEach(c => c.img && idb.del(c.img).catch(() => {}));
+    return renderShowList();
+  }
+  actions[t.dataset.act]?.();
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'sLearn') { settings.learn = e.target.checked; saveSettings(); return renderShowList(); }
+  if (e.target.id === 'sLearnFirst') { settings.learnFirst = e.target.checked; return saveSettings(); }
+  const rid = e.target.dataset?.r;
+  if (rid) {
+    const r = settings.routine.find(x => x.id === rid); if (!r) return;
+    const f = e.target.dataset.f; r[f] = f === 'mins' ? clamp(e.target.value, 0, 240, 0) : e.target.value;
+    saveSettings(); if (f === 'kind' || f === 't') renderRoutine(); return;
+  }
+  const id = e.target.dataset?.toggle; if (!id) return;
+  settings.hidden = e.target.checked ? settings.hidden.filter(h => h !== id) : [...new Set([...settings.hidden, id])];
+  saveSettings();
+});
+$('#ga').addEventListener('keydown', e => { if (e.key === 'Enter') actions.gateok(); });
+$('#plUrl').addEventListener('keydown', e => { if (e.key === 'Enter') actions.setpl(); });
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('visibilitychange', () => {
+  saveUsage();
+  // Pick up playlist changes when the app is reopened (at most every 10 minutes).
+  if (!document.hidden && settings.playlist && Date.now() - (plist.synced || 0) > 600000) syncPlaylist();
+});
+
+/* ---------- TV remote & keyboard ---------- */
+// Arrow keys move between buttons, OK/Enter presses, Back goes home. Works with TV remotes,
+// keyboards, and the Android back button.
+function openLayer() {
+  if (!$('#gate').classList.contains('hidden')) return $('#gate');
+  if (!$('#settings').classList.contains('hidden')) return $('#settings');
+  return $('#' + screen);
+}
+function focusables() {
+  return [...openLayer().querySelectorAll('button, input, select, textarea')].filter(el => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && !el.disabled && !el.closest('.hidden');
+  });
+}
+function moveFocus(dir) {
+  const els = focusables(); if (!els.length) return;
+  const here = document.activeElement;
+  if (!els.includes(here)) return els[0].focus();
+  const a = here.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2, across = dir === 'left' || dir === 'right';
+  let best = null, bestD = Infinity;
+  for (const el of els) {
+    if (el === here) continue;
+    const b = el.getBoundingClientRect(), dx = b.left + b.width / 2 - ax, dy = b.top + b.height / 2 - ay;
+    if (!(dir === 'left' ? dx < -1 : dir === 'right' ? dx > 1 : dir === 'up' ? dy < -1 : dy > 1)) continue;
+    const d = across ? Math.abs(dx) + Math.abs(dy) * 2 : Math.abs(dy) + Math.abs(dx) * 2;
+    if (d < bestD) { bestD = d; best = el; }
+  }
+  if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); }
+}
+function goBack() {
+  if (!$('#gate').classList.contains('hidden') || !$('#settings').classList.contains('hidden')) return actions.close();
+  if (screen === 'player') return actions.home();
+  if (screen === 'done' && !$('#doneHome').classList.contains('hidden')) return actions.home();
+  if (screen === 'prompt' && !$('#pOk').classList.contains('hidden')) return actions.pok();
+  // On home / sleep / during the movement break: stay put.
+}
+document.addEventListener('keydown', e => {
+  const k = e.key, code = e.keyCode, el = e.target;
+  const typing = (el.tagName === 'INPUT' && el.type !== 'checkbox') || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA';
+  const back = k === 'Escape' || k === 'BrowserBack' || k === 'GoBack' || code === 10009 /* Samsung */ || code === 461 /* LG */
+    || (k === 'Backspace' && !typing);
+  if (back) { e.preventDefault(); return goBack(); }
+  const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[k];
+  if (dir) {
+    if (el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || (typing && (dir === 'left' || dir === 'right'))) return;
+    e.preventDefault(); return moveFocus(dir);
+  }
+  if ((k === 'MediaPlayPause' || k === 'MediaPlay' || k === 'MediaPause' || code === 415 || code === 19) && screen === 'player') {
+    e.preventDefault(); togglePause();
+  }
+});
+// Android / TV-browser back button: stay inside Minnu TV and treat it as "go back".
+history.pushState({ minnu: 1 }, '');
+addEventListener('popstate', () => { history.pushState({ minnu: 1 }, ''); goBack(); });
+
+goHome();
+if (settings.playlist) syncPlaylist();
+setTimeout(() => $('#splash').remove(), 2700);
+</script>
+</body>
+</html>
