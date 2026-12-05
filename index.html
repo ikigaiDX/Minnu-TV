@@ -668,6 +668,8 @@ function playYouTube(item, stage, api) {
   const shield = document.createElement('div'); shield.className = 'shield'; shield.dataset.act = 'pause'; stage.append(shield);
   const tapHint = document.createElement('div'); tapHint.className = 'taphint hidden'; tapHint.textContent = '👆'; stage.append(tapHint);
   let p = null, stopped = false, started = false;
+  const cover = () => { shield.style.pointerEvents = ''; tapHint.classList.add('hidden'); removeEventListener('blur', onTapThrough); };
+  const onTapThrough = () => setTimeout(cover, 300); // …then the cover goes straight back on
   loadYT().then(ok => {
     if (stopped) return;
     if (!ok) return api.error('🌐', 'This video needs the internet.');
@@ -677,18 +679,24 @@ function playYouTube(item, stage, api) {
       events: {
         onReady: e => e.target.playVideo(),
         onStateChange: e => {
-          if (e.data === 1) { started = true; shield.style.pointerEvents = ''; tapHint.classList.add('hidden'); }
+          // As soon as anything plays (the video or an ad), cover YouTube again so ads can never be tapped.
+          if (e.data !== -1 && e.data !== 5) cover();
+          if (e.data === 1) started = true;
           if (e.data === 0) api.ended();
         },
         onError: () => api.error('🙈', "Oops! This video can't play here.")
       }
     });
     // Phones often block autoplay with sound: if it hasn't started, let her tap YouTube's own play button once.
-    setTimeout(() => { if (!stopped && !started) { shield.style.pointerEvents = 'none'; tapHint.classList.remove('hidden'); } }, 2500);
+    setTimeout(() => {
+      if (stopped || started) return;
+      shield.style.pointerEvents = 'none'; tapHint.classList.remove('hidden');
+      addEventListener('blur', onTapThrough); // her one tap lands in YouTube's player…
+    }, 2500);
   });
   return {
     pause() { try { p.pauseVideo(); } catch {} }, resume() { try { p.playVideo(); } catch {} },
-    stop() { stopped = true; try { p.destroy(); } catch {} },
+    stop() { stopped = true; removeEventListener('blur', onTapThrough); try { p.destroy(); } catch {} },
     progress() { try { const d = p.getDuration(); return d ? p.getCurrentTime() / d : 0; } catch { return 0; } }
   };
 }
